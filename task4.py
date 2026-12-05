@@ -18,9 +18,8 @@ def task4_experiment(S0, h, n, taus, fixed_eta):
         plot_lyapunov_exp(results, fixed_eta)
 
 
-def limit_cycle_experiment(S0, h, n, eta):
+def limit_cycle_experiment(S0, h, n, eta, taus):
 
-    taus = np.linspace(0.2071, 0.2072, 11)
 
     for tau in taus:
 
@@ -85,3 +84,22 @@ def get_distance(S1, S2):
         distance.append(d)
 
     return distance
+
+def run(S0):
+    h = 0.01
+    n = 3000
+    eta = 0.1
+
+    # Phase portraits: candidate regimes near the stability boundary
+    for tau in [0.01, 0.20715, 0.21]:
+        t, S = rk4_solver(S0.copy(), n, h, tau, eta)
+        phase_portrait(S, tau, eta, False, False)
+
+    # Finite-time Lyapunov estimates
+    taus = [0.01, 0.1, 0.207, 0.2075, 0.208, 0.21]
+    task4_experiment(S0, h, n, taus, eta)
+
+    # Limit-cycle amplitude test
+    n = 10000
+    taus = np.linspace(0.2071, 0.2072, 11)
+    limit_cycle_experiment(S0, h, n, eta, taus)

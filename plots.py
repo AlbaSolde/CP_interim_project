@@ -2,7 +2,6 @@
 import matplotlib
 from matplotlib.colors import TwoSlopeNorm ,ListedColormap, BoundaryNorm
 from matplotlib.patches import Patch
-matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 import numpy as np
 from rk4_solver import *
@@ -79,7 +78,8 @@ def plot_per_var(record_aux, t, en_tau):
 
             fig, ax = plt.subplots(figsize=(12, 5))
 
-            zmax = max(np.max(np.abs(Z)), 1e-12)
+            Z = np.ma.masked_invalid(Z)
+            zmax = max(float(np.max(np.abs(Z.compressed()))) if Z.count() else 0.0, 1e-12)
 
             contour = ax.contourf(
                 T, Tau, Z,
@@ -108,7 +108,8 @@ def plot_per_var(record_aux, t, en_tau):
 
             fig, ax = plt.subplots(figsize=(12, 5))
 
-            zmax = max(np.max(np.abs(Z)), 1e-12)
+            Z = np.ma.masked_invalid(Z)
+            zmax = max(float(np.max(np.abs(Z.compressed()))) if Z.count() else 0.0, 1e-12)
 
             contour = ax.contourf(
                 T, Eta, Z,

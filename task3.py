@@ -3,70 +3,59 @@ from plots import *
 from f import *
 import numpy as np
 
-# rangs used for TASK 3:
-# For contour plots
-# taus = np.linspace(0.01, 0.2, 50)
-# etas = np.linspace(0.01, 0.5, 100)
+def run(S0):
+    h = 0.01
+    n = 3000
 
-# Used for experiment 3
-# taus = np.arange(1, 41) * h
-# etas = np.linspace(0.01, 0.5, 20)
+    # Experiment 1: varying sensor delay
+    print('Experiment 1: varying tau with fixed eta at 0.1')
+    eta = 0.1
+    taus = [0.01, 0.1, 0.207, 0.2075, 0.208]
+    for tau in taus:
+        t, S = rk4_solver(S0.copy(), n, h, tau, eta)
+        plot_results(t, S, tau, eta, True, False)
+        phase_portrait(S, tau, eta, True, False)
+    taus = np.linspace(0.01, 0.2, 50)
+    sweep(S0, h, n, taus, eta, True)
 
-def task3_experiments(S0, etas, taus, h, n, fixed_tau, fixed_eta, en_tau_eta, en_tau, en_eta):
-    # TASK 3 - EXPERIMENT 3: VARYING BOTH TAU AND ETA
-    if en_tau_eta:
+    # Experiment 2: varying learning rate
+    print('Experiment 2: varying eta with fixed tau at 0.05')
+    tau = 0.05
+    etas = [0.01, 0.05, 0.1, 0.5]
+    for eta in etas:
+        t, S = rk4_solver(S0.copy(), n, h, tau, eta)
+        plot_results(t, S, tau, eta, False, True)
+        phase_portrait(S, tau, eta, False, True)
+    etas = np.linspace(0.01, 0.5, 100)
+    sweep(S0, h, n, etas, tau, False)
 
-        stability = np.zeros((len(etas), len(taus)))
+    # Experiment 3: varying both parameters
+    print('Experiment 3: stability diagram')
+    taus = np.arange(1, 41) * h
+    etas = np.linspace(0.01, 0.5, 20)
+    stability = np.zeros((len(etas), len(taus)))
+    for i, eta in enumerate(etas):
+        for j, tau in enumerate(taus):
+            t, S = rk4_solver(S0.copy(), n, h, tau, eta)
+            stability[i, j] = np.max(np.abs(S[int(0.8*n):, 0]))
+        print(f'Learning rate {i+1}/{len(etas)} completed')
+    plot_stability(taus, etas, stability, critical_boundary(taus, etas, stability))
 
-        for i, eta in enumerate(etas):
-            for j, tau in enumerate(taus):
+    # Hopf bifurcation
+    eta = 0.1
+    tau = 0.2
+    hopf_experiment(S0, h, n, eta, tau)
+    taus = np.linspace(0.01, 0.20, 30)
+    hopf_selfconsistency(S0, h, n, eta, taus)
 
-                t, S = rk4_solver(S0.copy(), n, h, tau, eta)
 
-                # Maximum residual amplitude of x
-                stability[i, j] = np.max(np.abs(S[int(0.8*n):, 0]))
-
-            print(f'Learning rate {i+1}/{len(etas)} completed')
-
-        critical_tau = critical_boundary(taus, etas, stability)
-
-        plot_stability(taus, etas, stability, critical_tau)
-
-    # TASK 3 - EXPERIMENT 1: VARYING TAU
-    elif en_tau:
-        record_aux = []
-        for tau in taus:
-
-            t, S = rk4_solver(S0.copy(), n, h, tau, fixed_eta)
-
-            if len(taus) <= 4:
-                phase_portrait(S, tau, fixed_eta, en_tau, en_eta)
-
-            record_aux.append([tau, S])
-
-        if len(taus) > 4:
-            plot_per_var(record_aux, t, en_tau)
-
-    # TASK 3 - EXPERIMENT 2: VARYING ETA
-    elif en_eta:
-        record_aux = []
-        for eta in etas:
-
-            t, S = rk4_solver(S0.copy(), n, h, fixed_tau, eta)
-
-            if len(etas) <= 4:
-                plot_results(t, S, fixed_tau, eta, en_tau, en_eta)
-                phase_portrait(S, fixed_tau, eta,en_tau, en_eta)
-
-            record_aux.append([eta, S])
-
-        if len(etas) > 4:
-            plot_per_var(record_aux, t, en_tau)
-
-    # Fixed values - single plot
-    else: 
-        t, S = rk4_solver(S0.copy(), n, h, fixed_tau, fixed_eta) 
-        plot_results(t, S, fixed_tau, fixed_eta, en_tau, en_eta)
+def sweep(S0, h, n, values, fixed, varying_tau):
+    records = []
+    for value in values:
+        tau, eta = (value, fixed) if varying_tau else (fixed, value)
+        t, S = rk4_solver(S0.copy(), n, h, tau, eta)
+        records.append((value, S))
+    plot_per_var(records, t, varying_tau)
 
 
 # find critical boundary
