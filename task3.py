@@ -1,5 +1,7 @@
 from rk4_solver import *
 from plots import *
+from f import *
+import numpy as np
 
 # rangs used for TASK 3:
 # For contour plots
@@ -85,81 +87,89 @@ def critical_boundary(taus, etas, stability, tol=1e-3):
 
     return critical_tau
 
-from rk4_solver import rk4_solver
-from f import w0_SQ, GAMMA
-import numpy as np
-
-
 # HOPF BIFURCATION
-def hopf_experiment(S0, h, n, eta, tau):
+def learned_weights(S0, h, n, eta, tau, tol=1e-3):
 
-    t, S = rk4_solver(S0, n, h, tau, eta)
+    t, S = rk4_solver(S0.copy(), n, h, tau, eta)
 
-    w1_star = S[-1, 2]
-    w2_star = S[-1, 3]
+    if not np.all(np.isfinite(S)) or np.max(np.abs(S[-1, :2])) > tol:
+        return None # None if learning did not converge to equilibrium
 
-    print("\n--- HOPF BIFURCATION ---")
-    print("Final state:", S)
+    return S[-1, 2], S[-1, 3]
 
-    # Check if equilibrium reached
-    if not np.all(np.isfinite(S)) or np.max(np.abs(S[-1, :2])) > 1e-3:
-        print("Equilibrium not reached.")
-        return
+
+# HOPF DELAY FOR A GIVEN PAIR OF WEIGHTS
+# returns tau_H, Omega and d Re(lambda)/d tau at tau_H (nan if no crossing exists)
+def hopf_delay(w1, w2):
 
     # Characteristic polynomial in Omega^2
-    coefficients = [1, 2*w0_SQ + GAMMA**2 - w2_star**2, w0_SQ**2 - w1_star**2]
-    roots = np.roots(coefficients)
+    coefficients = [1, 2*w0_SQ + GAMMA**2 - w2**2, w0_SQ**2 - w1**2]
 
-    # Search for positive real roots
-    for z in roots:
+    best = (np.nan, np.nan, np.nan)
 
+    for z in np.roots(coefficients):
         if np.isclose(z.imag, 0) and z.real > 0:
 
             Omega = np.sqrt(z.real)
 
-            # Compute critical sensor delay
-            ratio = ((Omega**2 + w0_SQ - 1j*GAMMA*Omega)/ (w1_star + 1j*w2_star*Omega))
+            # Critical sensor delay
+            ratio = (Omega**2 + w0_SQ - 1j*GAMMA*Omega) / (w1 + 1j*w2*Omega)
             tau_H = (-np.angle(ratio) % (2*np.pi)) / Omega
 
             # Transversality condition
             lam = 1j * Omega
-
-            Q = w1_star + w2_star * lam
+            Q = w1 + w2 * lam
             E = np.exp(-lam * tau_H)
+            dlam_dtau = lam * Q * E / (2*lam + GAMMA + (w2 - tau_H*Q)*E)
 
-            dlam_dtau = (lam * Q * E/ (2*lam + GAMMA + (w2_star - tau_H*Q)*E))
+            # keep the smallest delay (first crossing)
+            if np.isnan(best[0]) or tau_H < best[0]:
+                best = (tau_H, Omega, dlam_dtau.real)
 
-            print("\nCandidate Hopf delay:", tau_H)
-            print("Angular frequency:", Omega)
-            print("Eigenvalues:", lam, -lam)
-            print("Transversality:", dlam_dtau.real)
-
-            if dlam_dtau.real > 0:
-                print("Crossing towards instability.")
-            elif dlam_dtau.real < 0:
-                print("Crossing towards stability.")
-            else:
-                print("Transversality condition not satisfied.")
-
-    plot_hopf(w1_star, w2_star, tau_H, eta, h)
+    return best
 
 
- # HOPF plot
-def plot_hopf(w1_star, w2_star, tau_H, eta, h):
-    
-    S_eq = np.array([1e-4, 0, w1_star, w2_star])
-    taus = [tau_H - 0.005, tau_H, tau_H + 0.005]
+# HOPF BIFURCATION: single tau
+def hopf_experiment(S0, h, n, eta, tau):
 
-    plt.figure(figsize=(10, 5))
+    print("\n--- HOPF BIFURCATION ---")
 
-    for tau_test in taus:
+    weights = learned_weights(S0, h, n, eta, tau)
+    if weights is None:
+        print("Equilibrium not reached.")
+        return
 
-        t, S = rk4_solver(S_eq.copy(), int(30/h), h, tau_test, eta)
-        plt.plot(t, S[:, 0], label=f"tau = {tau_test:.6f}")
+    w1_star, w2_star = weights
+    tau_H, Omega, transversality = hopf_delay(w1_star, w2_star)
 
-    plt.xlabel("Time (s)")
-    plt.ylabel("Angular displacement x(t)")
-    plt.title("Local stability around the Hopf point")
-    plt.legend()
-    plt.grid()
-    plt.show()
+    print("w1*, w2*:", w1_star, w2_star)
+    print("Hopf delay:", tau_H)
+    print("Angular frequency:", Omega)
+    print("Eigenvalues:", 1j*Omega, -1j*Omega)
+    print("Transversality:", transversality)
+
+    plot_hopf(w1_star, w2_star, tau_H, eta, h, n)
+
+
+# HOPF SELF-CONSISTENCY: tau_H(w*(tau)) vs tau
+def hopf_selfconsistency(S0, h, n, eta, taus):
+
+    tau_H = np.full(len(taus), np.nan)
+
+    for i, tau in enumerate(taus):
+
+        weights = learned_weights(S0, h, n, eta, tau)
+        if weights is not None:
+            tau_H[i] = hopf_delay(*weights)[0]
+
+        print(f'tau = {tau:.4f} -> tau_H = {tau_H[i]:.4f}')
+
+    # Self-consistent crossing: tau_H(tau) = tau
+    diff = tau_H - taus
+    for i in range(1, len(taus)):
+        if np.isfinite(diff[i-1]) and np.isfinite(diff[i]) and diff[i-1]*diff[i] < 0:
+            print(f'Self-consistent crossing between tau = {taus[i-1]:.4f} and {taus[i]:.4f}')
+
+    plot_hopf_selfconsistency(taus, tau_H, eta)
+
+    return tau_H

@@ -5,6 +5,7 @@ from matplotlib.patches import Patch
 matplotlib.use('TkAgg')
 import matplotlib.pyplot as plt
 import numpy as np
+from rk4_solver import *
 
 # PLOT SIMULATION RESULTS
 def plot_results(t, S, tau, eta, en_tau, en_eta):
@@ -131,9 +132,6 @@ def plot_per_var(record_aux, t, en_tau):
 # PLOT STABILITY DIAGRAM
 def plot_stability(tau, eta, stability, critical_tau):
 
-    from matplotlib.patches import Patch
-    from matplotlib.colors import ListedColormap
-
     Tau, Eta = np.meshgrid(tau, eta)
 
     fig, ax = plt.subplots(figsize=(12, 6))
@@ -213,3 +211,35 @@ def plot_lyapunov_exp(results, eta):
     plt.tight_layout()
     plt.show()
 
+# HOPF plot
+def plot_hopf(w1_star, w2_star, tau_H, eta, h, n, delta=0.005, x0=1e-4):
+
+    S_eq = np.array([x0, 0, w1_star, w2_star])
+    taus = [tau_H - delta, tau_H, tau_H + delta]
+
+    plt.figure(figsize=(10, 5))
+
+    for tau_test in taus:
+
+        t, S = rk4_solver(S_eq, n, h, tau_test, eta)
+        plt.plot(t, S[:, 0], label=rf'$\tau = {tau_test:.6f}$')
+
+    plt.xlabel('Time (s)')
+    plt.ylabel('Angular displacement $x(t)$')
+    plt.title('Local stability around the Hopf point')
+    plt.legend()
+    plt.grid()
+    plt.show()
+
+# HOPF SELF-CONSISTENCY plot
+def plot_hopf_selfconsistency(taus, tau_H, eta):
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(taus, tau_H, 'o-', label=r'$\tau_H(w^*(\tau))$')
+    plt.plot(taus, taus, '--', color='k', label=r'$\tau_H=\tau$')
+    plt.xlabel(r'Sensor delay $\tau$')
+    plt.ylabel(r'Hopf delay $\tau_H$')
+    plt.title(rf'Hopf self-consistency, $\eta={eta}$')
+    plt.legend()
+    plt.grid()
+    plt.show()

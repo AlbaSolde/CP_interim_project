@@ -32,11 +32,11 @@ def simulate():
     enable_varying_tau = False
     enable_varying_eta = False
     enable_varying_tau_and_eta = False
-    enable_lyapunov = True
+    enable_lyapunov = False
     enable_hopf = False
 
     # Fixed parameters
-    fixed_tau = 0.05
+    fixed_tau = 0.23
     fixed_eta = 0.1
 
     # Parameter ranges
@@ -46,7 +46,10 @@ def simulate():
 
     # TASK 3 - HOPF BIFURCATION
     if enable_hopf:
-        hopf_experiment(S0, h, n, fixed_eta, 0.20)
+        hopf_experiment(S0, h, n, fixed_eta, 0.2) # tau = 0.2 as reference!
+        
+        hopf_taus = np.linspace(0.01, 0.20, 30)
+        hopf_selfconsistency(S0, h, n, fixed_eta, hopf_taus)
 
     # TASK 4 - LYAPUNOV EXPONENT
     elif enable_lyapunov:
