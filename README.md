@@ -2,6 +2,7 @@
 
 **Computational Physics — Interim Project**  
 HPC Master's Programme | Sofia University | 2026–2027
+
 Author: Alba Soldevilla
 
 ## Overview
