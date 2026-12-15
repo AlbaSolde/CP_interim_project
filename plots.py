@@ -1,6 +1,6 @@
 # LIBRARIES
-import matplotlib
-from matplotlib.colors import TwoSlopeNorm ,ListedColormap, BoundaryNorm
+from matplotlib.colors import TwoSlopeNorm, ListedColormap, BoundaryNorm, LogNorm
+from matplotlib.ticker import LogFormatterMathtext
 from matplotlib.patches import Patch
 import matplotlib.pyplot as plt
 import numpy as np
@@ -120,6 +120,7 @@ def plot_per_var(record_aux, t, en_tau):
 
             ax.set_xlabel(r'Time $t$')
             ax.set_ylabel(r'Learning Rate $\eta$')
+            ax.set_yscale('log')
             ax.set_title(rf'{var} evolution with time and learning rate')
 
             fig.colorbar(contour, ax=ax, label=var)
@@ -131,67 +132,97 @@ def plot_per_var(record_aux, t, en_tau):
     return 0
 
 # PLOT STABILITY DIAGRAM
-def plot_stability(tau, eta, stability, critical_tau):
+def plot_stability(tau, eta, stability, critical_tau,
+                   critical_eta=None):
 
     Tau, Eta = np.meshgrid(tau, eta)
 
-    fig, ax = plt.subplots(figsize=(12, 6))
+    fig, ax = plt.subplots(figsize=(10, 6))
 
-    # Continuous amplitude representation
-    contour = ax.contourf(
+    tol = 1e-2
+    vmin = 1e-8
+    vmax = 1e2
+
+    # Mask numerical failures and clip extreme values
+    Z = np.ma.masked_invalid(stability)
+    Z = np.ma.clip(Z, vmin, vmax)
+
+    # Colormap
+    cmap = plt.get_cmap('viridis').copy()
+    cmap.set_bad('lightgray')
+
+    # Residual amplitude
+    mesh = ax.contourf(
+        Tau, Eta, Z,
+        levels=np.geomspace(vmin, vmax, 150),
+        cmap='viridis',
+        norm=LogNorm(vmin=vmin, vmax=vmax),
+        corner_mask=True
+    )
+
+    ax.set_facecolor('lightgray')
+
+    # Stability classification
+    stable = np.isfinite(stability) & (stability < tol)
+
+    # Single critical boundary
+    ax.contour(
         Tau, Eta,
-        np.ma.masked_invalid(stability),
-        levels=100,
-        cmap='viridis'
+        stable.astype(float),
+        levels=[0.5],
+        colors='black',
+        linestyles='--',
+        linewidths=1.8
     )
 
-    # Numerical overflow region
-    overflow = np.ma.masked_where(
-        np.isfinite(stability),
-        np.ones_like(stability)
-    )
-
-    ax.pcolormesh(
-        Tau, Eta,
-        overflow,
-        shading='nearest',
-        cmap=ListedColormap(['lightgray'])
-    )
-
-    # Estimated critical boundary
-    ax.plot(
-        critical_tau, eta,
-        color='red',
-        linestyle='--',
-        linewidth=2,
-        label='Estimated critical boundary'
-    )
-
-    ax.set_facecolor('#440154')
-    ax.set_xlim(tau.min(), tau.max())
+    # Axis configuration
+    ax.set_yscale('log')
+    ax.set_xlim(tau.min(), 0.3)
     ax.set_ylim(eta.min(), eta.max())
 
-    ax.set_xlabel(r'Sensor delay $\tau$')
-    ax.set_ylabel(r'Learning rate $\eta$')
-    ax.set_title('Stability diagram')
+    ax.set_xticks(np.arange(0.05, 0.31, 0.05))
+    ax.set_yticks(10.0**np.arange(-2, 5))
 
-    fig.colorbar(
-        contour, ax=ax,
-        label=r'Maximum residual amplitude $|x|$'
+    ax.set_xlabel(r'Sensor delay $\tau$', fontsize=12)
+    ax.set_ylabel(r'Learning rate $\eta$', fontsize=12)
+    ax.set_title('Stability diagram', fontsize=14)
+
+    # Colorbar
+    cbar = fig.colorbar(
+        mesh,
+        ax=ax,
+        pad=0.03,
+        ticks=10.0**np.arange(-8, 3, 2),
+        format=LogFormatterMathtext()
     )
 
-    handles, labels = ax.get_legend_handles_labels()
+    cbar.set_label(
+        r'Maximum residual amplitude $A(\eta,\tau)$',
+        fontsize=11
+    )
 
-    handles.append(
+    # Legend
+    from matplotlib.lines import Line2D
+
+    handles = [
+        Line2D(
+            [0], [0],
+            color='black',
+            linestyle='--',
+            linewidth=1.8,
+            label='Estimated stability boundary'
+        ),
         Patch(
             facecolor='lightgray',
-            label='Numerical overflow'
+            edgecolor='gray',
+            label='Numerical failure'
         )
-    )
+    ]
 
     ax.legend(handles=handles, loc='upper right')
 
     plt.tight_layout()
+    plt.savefig('stability_diagram.pdf', bbox_inches='tight')
     plt.show()
 
 def plot_lyapunov_exp(results, eta):

@@ -21,25 +21,43 @@ def run(S0):
     # Experiment 2: varying learning rate
     print('Experiment 2: varying eta with fixed tau at 0.05')
     tau = 0.05
-    etas = [0.01, 0.05, 0.1, 0.5]
+    etas = [0.1, 1, 10, 100]
     for eta in etas:
         t, S = rk4_solver(S0.copy(), n, h, tau, eta)
         plot_results(t, S, tau, eta, False, True)
         phase_portrait(S, tau, eta, False, True)
-    etas = np.linspace(0.01, 0.5, 100)
+    etas = np.geomspace(0.1, 100, 100)
     sweep(S0, h, n, etas, tau, False)
 
     # Experiment 3: varying both parameters
     print('Experiment 3: stability diagram')
-    taus = np.arange(1, 41) * h
-    etas = np.linspace(0.01, 0.5, 20)
-    stability = np.zeros((len(etas), len(taus)))
+    taus = np.linspace(0.01, 0.3, 100)
+    etas = np.geomspace(0.01, 10000, 121)
+    stability = np.full((len(etas), len(taus)), np.nan)
     for i, eta in enumerate(etas):
         for j, tau in enumerate(taus):
-            t, S = rk4_solver(S0.copy(), n, h, tau, eta)
-            stability[i, j] = np.max(np.abs(S[int(0.8*n):, 0]))
-        print(f'Learning rate {i+1}/{len(etas)} completed')
-    plot_stability(taus, etas, stability, critical_boundary(taus, etas, stability))
+            with np.errstate(over='ignore', invalid='ignore'):
+                t, S = rk4_solver(S0.copy(), n, h, tau, eta)
+            # Check numerical overflow
+            if not np.all(np.isfinite(S)):
+                stability[i, j] = np.inf
+            else:
+                # Maximum residual angular displacement
+                stability[i, j] = np.max(
+                    np.abs(S[int(0.8*n):, 0])
+                )
+        print(f'Learning rate {i+1}/{len(etas)} '
+            f'completed: eta = {eta:.4f}')
+
+    critical_tau, critical_eta = critical_boundary(taus, etas, stability)
+    np.savez('stability_results.npz',taus=taus,etas=etas,stability=stability,critical_tau=critical_tau,critical_eta=critical_eta,S0=S0,h=h,n=n)
+    print('\n--- CRITICAL LEARNING RATES ---')
+    for tau, eta_c in zip(taus, critical_eta):
+        print(f'tau = {tau:.3f} -> eta_c = {eta_c:.4f}')
+    print('\n--- CRITICAL SENSOR DELAYS ---')
+    for eta, tau_c in zip(etas, critical_tau):
+        print(f'eta = {eta:.4f} -> tau_c = {tau_c:.4f}')
+    plot_stability(taus,etas,stability,critical_tau,critical_eta)
 
     # Hopf bifurcation
     eta = 0.1
@@ -58,23 +76,41 @@ def sweep(S0, h, n, values, fixed, varying_tau):
     plot_per_var(records, t, varying_tau)
 
 
-# find critical boundary
+# critical boundary
 def critical_boundary(taus, etas, stability, tol=1e-3):
 
     critical_tau = np.full(len(etas), np.nan)
+    critical_eta = np.full(len(taus), np.nan)
 
+    stable = np.isfinite(stability) & (stability < tol)
+
+    # Critical tau for each eta
     for i in range(len(etas)):
+
         for j in range(1, len(taus)):
 
-            if (stability[i, j-1] < tol and
-                (stability[i, j] >= tol or
-                 not np.isfinite(stability[i, j]))):
+            if stable[i, j-1] and not stable[i, j]:
 
-                critical_tau[i] = (taus[j-1] + taus[j]) / 2
+                critical_tau[i] = (
+                    taus[j-1] + taus[j]
+                ) / 2
 
                 break
 
-    return critical_tau
+    # Critical eta for each tau
+    for j in range(len(taus)):
+
+        for i in range(1, len(etas)):
+
+            if stable[i-1, j] and not stable[i, j]:
+
+                critical_eta[j] = np.sqrt(
+                    etas[i-1] * etas[i]
+                )
+
+                break
+
+    return critical_tau, critical_eta
 
 # HOPF BIFURCATION
 def learned_weights(S0, h, n, eta, tau, tol=1e-3):
