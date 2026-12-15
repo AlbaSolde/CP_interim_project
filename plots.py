@@ -139,7 +139,7 @@ def plot_stability(tau, eta, stability, critical_tau,
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    tol = 1e-2
+    tol = 1e-1
     vmin = 1e-8
     vmax = 1e2
 
