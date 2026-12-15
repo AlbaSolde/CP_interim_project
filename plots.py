@@ -132,14 +132,12 @@ def plot_per_var(record_aux, t, en_tau):
     return 0
 
 # PLOT STABILITY DIAGRAM
-def plot_stability(tau, eta, stability, critical_tau,
-                   critical_eta=None):
+def plot_stability(tau, eta, stability, critical_tau, critical_eta=None, tol=1e-3):
 
     Tau, Eta = np.meshgrid(tau, eta)
 
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    tol = 1e-1
     vmin = 1e-8
     vmax = 1e2
 
@@ -222,7 +220,6 @@ def plot_stability(tau, eta, stability, critical_tau,
     ax.legend(handles=handles, loc='upper right')
 
     plt.tight_layout()
-    plt.savefig('stability_diagram.pdf', bbox_inches='tight')
     plt.show()
 
 def plot_lyapunov_exp(results, eta):
@@ -244,7 +241,7 @@ def plot_lyapunov_exp(results, eta):
     plt.show()
 
 # HOPF plot
-def plot_hopf(w1_star, w2_star, tau_H, eta, h, n, delta=0.005, x0=1e-4):
+def plot_hopf(w1_star, w2_star, tau_H, eta, h, n, delta=0.005, x0=1e-4, frozen=False):
 
     S_eq = np.array([x0, 0, w1_star, w2_star])
     taus = [tau_H - delta, tau_H, tau_H + delta]
@@ -253,14 +250,17 @@ def plot_hopf(w1_star, w2_star, tau_H, eta, h, n, delta=0.005, x0=1e-4):
 
     for tau_test in taus:
 
-        t, S = rk4_solver(S_eq, n, h, tau_test, eta)
+        if tau_test < h:
+            raise ValueError("Hopf validation requires tau >= h")
+        t, S = rk4_solver(S_eq.copy(), n, h, tau_test, 0.0 if frozen else eta)
         plt.plot(t, S[:, 0], label=rf'$\tau = {tau_test:.6f}$')
 
     plt.xlabel('Time (s)')
     plt.ylabel('Angular displacement $x(t)$')
-    plt.title('Local stability around the Hopf point')
+    plt.title(rf'Local stability around the Hopf point ($\eta_{{train}}={eta:g}$)')
     plt.legend()
     plt.grid()
+    plt.tight_layout()
     plt.show()
 
 # HOPF SELF-CONSISTENCY plot
@@ -275,3 +275,27 @@ def plot_hopf_selfconsistency(taus, tau_H, eta):
     plt.legend()
     plt.grid()
     plt.show()
+
+# HOPF SELF-CONSISTENCY FOR MULTIPLE LEARNING RATES
+def plot_hopf_multiple_eta(results):
+    for distance in (False, True):
+        fig, ax = plt.subplots(figsize=(9, 6))
+        for eta, taus, tau_H in results:
+            ax.plot(taus, tau_H - taus if distance else tau_H,
+                    linewidth=1.8, label=rf'$\eta={eta:g}$')
+        if distance:
+            ax.axhline(0, color='black', linestyle='--', label='Hopf threshold')
+            ax.set_ylabel(r'$\Delta_H=\tau_H-\tau$')
+            ax.set_title('Distance to the local Hopf threshold')
+            filename = 'hopf_distance.pdf'
+        else:
+            taus = results[0][1]
+            ax.plot(taus, taus, '--', color='black', label=r'$\tau_H=\tau$')
+            ax.set_ylabel(r'Hopf delay $\tau_H$')
+            ax.set_title('Hopf self-consistency')
+            filename = 'hopf_multiple_eta.pdf'
+        ax.set_xlabel(r'Sensor delay $\tau$')
+        ax.legend()
+        ax.grid(alpha=0.3)
+        fig.tight_layout()
+        plt.show()
