@@ -5,7 +5,7 @@ import numpy as np
 
 STABILITY_TOL = 1e-3
 
-def run(S0, run_exp1=False, run_exp2=False, run_exp3=False, run_hopf=True):
+def run(S0, run_exp1=False, run_exp2=True, run_exp3=False, run_hopf=False):
     h = 0.01
     n = 3000
 
@@ -25,7 +25,7 @@ def run(S0, run_exp1=False, run_exp2=False, run_exp3=False, run_hopf=True):
         # Experiment 2: varying learning rate
         print('Experiment 2: varying eta with fixed tau at 0.05')
         tau = 0.05
-        etas = [0.1, 1, 10, 100]
+        etas = [0.1, 1, 10, 100, 1000, 10000]
         for eta in etas:
             t, S = rk4_solver(S0.copy(), n, h, tau, eta)
             plot_results(t, S, tau, eta, False, True)
