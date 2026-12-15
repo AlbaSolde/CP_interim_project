@@ -197,7 +197,7 @@ def hopf_experiment(S0, h, n, eta, tau):
     # Validate the frozen-weight linearized system with a finer step.
     delta = min(0.005, 0.05*tau_H)
     h_test = min(h, 0.001, (tau_H-delta)/2)
-    n_test = int(np.ceil(max(n*h, 60.0)/h_test))
+    n_test = int(np.ceil(max(n*h, 30.0)/h_test))
     plot_hopf(w1_star, w2_star, tau_H, eta, h_test, n_test,
               delta=delta, x0=1e-6, frozen=True)
 
