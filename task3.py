@@ -5,7 +5,7 @@ import numpy as np
 
 STABILITY_TOL = 1e-3
 
-def run(S0, run_exp1=False, run_exp2=True, run_exp3=False, run_hopf=False):
+def run(S0, run_exp1=False, run_exp2=False, run_exp3=True, run_hopf=False):
     h = 0.01
     n = 3000
 
@@ -37,7 +37,7 @@ def run(S0, run_exp1=False, run_exp2=True, run_exp3=False, run_hopf=False):
         # Experiment 3: varying both parameters
         print('Experiment 3: stability diagram')
         taus = np.linspace(0.01, 0.3, 100)
-        etas = np.geomspace(0.01, 10000, 121)
+        etas = np.geomspace(0.01, 10000, 61)
         stability = np.full((len(etas), len(taus)), np.nan)
         for i, eta in enumerate(etas):
             for j, tau in enumerate(taus):

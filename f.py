@@ -6,7 +6,6 @@ L = 2
 G = 9.80665
 w0_SQ = G/L   
 GAMMA = 0.1 
-# ETA = 0.1
 
 def f(t,S, Stau, ETA):
 
