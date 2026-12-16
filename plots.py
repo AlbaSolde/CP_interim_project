@@ -137,15 +137,12 @@ def plot_stability(tau, eta, stability, tol=1e-3):
     vmin = 1e-8
     vmax = 1e2
 
-    # Mask numerical failures and clip extreme values
     Z = np.ma.masked_invalid(stability)
     Z = np.ma.clip(Z, vmin, vmax)
 
-    # Colormap
     cmap = plt.get_cmap('viridis').copy()
     cmap.set_bad('lightgray')
 
-    # Residual amplitude
     mesh = ax.contourf(
         Tau, Eta, Z,
         levels=np.geomspace(vmin, vmax, 150),
@@ -156,10 +153,8 @@ def plot_stability(tau, eta, stability, tol=1e-3):
 
     ax.set_facecolor('lightgray')
 
-    # Stability classification
     stable = np.isfinite(stability) & (stability < tol)
 
-    # Single critical boundary
     ax.contour(
         Tau, Eta,
         stable.astype(float),
@@ -181,7 +176,6 @@ def plot_stability(tau, eta, stability, tol=1e-3):
     ax.set_ylabel(r'Learning rate $\eta$', fontsize=12)
     ax.set_title('Stability diagram', fontsize=14)
 
-    # Colorbar
     cbar = fig.colorbar(
         mesh,
         ax=ax,
@@ -195,7 +189,6 @@ def plot_stability(tau, eta, stability, tol=1e-3):
         fontsize=11
     )
 
-    # Legend
     from matplotlib.lines import Line2D
 
     handles = [

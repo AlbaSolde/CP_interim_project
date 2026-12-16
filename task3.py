@@ -49,7 +49,6 @@ def run(S0):
             f'completed: eta = {eta:.4f}')
 
     critical_tau, critical_eta = critical_boundary(taus, etas, stability, tol=STABILITY_TOL)
-    np.savez('stability_results.npz',taus=taus,etas=etas,stability=stability,critical_tau=critical_tau,critical_eta=critical_eta,S0=S0,h=h,n=n,tol=STABILITY_TOL)
     print('\n--- CRITICAL LEARNING RATES ---')
     for tau, eta_c in zip(taus, critical_eta):
         print(f'tau = {tau:.3f} -> eta_c = {eta_c:.4f}')
