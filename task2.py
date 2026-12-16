@@ -1,5 +1,5 @@
 from rk4_solver import rk4_solver
-from plots import plot_results, phase_portrait
+from plots import plot_results
 
 
 def run(S0):
@@ -11,4 +11,3 @@ def run(S0):
     t, S = rk4_solver(S0.copy(), n, h, tau, eta)
     print('Final state:', S[-1])
     plot_results(t, S, tau, eta, False, False)
-    phase_portrait(S, tau, eta, False, False)
