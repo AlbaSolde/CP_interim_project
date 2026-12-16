@@ -5,7 +5,7 @@ from plots import plot_results
 def run(S0):
     # Baseline stabilization (no sensor delay)
     h = 0.01
-    n = 10000
+    n = 20000
     tau = 0.0
     eta = 0.1
     t, S = rk4_solver(S0.copy(), n, h, tau, eta)

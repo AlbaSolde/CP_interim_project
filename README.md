@@ -49,18 +49,12 @@ CP_interim_project/
 Each task can be executed independently. All experiments associated with the selected task are run automatically, using the parameters defined in its corresponding Python file.
 
 ```bash
-python main.py -task2
-python main.py -task3
-python main.py -task4
+python main.py --task2
+python main.py --task3
+python main.py --task4
 ```
 
-Use the `--save` flag to save figures instead of displaying them interactively:
-
-```bash
-python main.py -task3 --save
-```
-
-Figures are saved as numbered PNG files in `figures/task3/`. Interactive plotting requires an available Matplotlib graphical backend.
+Figures are displayed interactively using Matplotlib.
 
 To display the available command-line arguments:
 
@@ -77,7 +71,7 @@ The numerical solver is implemented in `rk4_solver.py` and is shared by all othe
 ### Task 2 — Baseline Stabilization (Negative Feedback)
 
 ```bash
-python main.py -task2
+python main.py --task2
 ```
 
 Investigates the evolution of the physical system and controller weights in the absence of sensor delay.
@@ -90,49 +84,42 @@ Investigates the evolution of the physical system and controller weights in the 
 | Integration steps $n$ | 10,000 |
 | Simulation time | 100 s |
 
-Outputs: state-variable evolution, physical phase portrait, weight trajectory and final state.
+Outputs: state-variable evolution and final state printed to the terminal.
 
 ### Task 3 — Bifurcation & Delay Analysis (Positive Feedback)
 
 ```bash
-python main.py -task3
+python main.py --task3
 ```
 
-Investigates the effect of the sensor delay and learning rate on system stability. The default time step is $h=0.01$, with 3,000 integration steps (30 s).
+Investigates the effect of the sensor delay and learning rate on system stability..
 
 | Experiment | Sensor delay $\tau$ | Learning rate $\eta$ |
 | --- | --- | --- |
-| Varying delay | 0.01, 0.1, 0.207, 0.2075, 0.21 | 0.1 |
-| Delay contour plots | 0.01–0.20 (50 samples) | 0.1 |
-| Varying learning rate | 0.23 | 0.01, 0.05, 0.1, 0.5 |
-| Learning-rate contour plots | 0.23 | 0.01–0.50 (100 samples) |
-| Stability diagram | 0.01–0.40 (40 samples) | 0.01–0.50 (20 samples) |
-| Hopf analysis | 0.20 (reference delay) | 0.1 |
-| Hopf self-consistency | 0.01–0.20 (30 samples) | 0.1 |
+| Varying delay | 0.01, 0.05, 0.1, 0.2 | 0.1 |
+| Delay contour plots | 0.01–0.20 (50 linearly spaced samples) | 0.1 |
+| Varying learning rate | 0.05 | 0.01, 1, 10, 100 |
+| Learning-rate contour plots | 0.05 | 0.01–100 (100 logarithmically spaced samples) |
+| Stability diagram | 0.01–0.30 (100 linearly spaced samples) | 0.01–10,000 (121 logarithmically spaced samples) |
 
-The stability diagram uses the maximum absolute displacement over the final 20% of the simulation. An approximate stability boundary is identified using a residual-amplitude threshold of $10^{-3}$. 
-
-Outputs: time series, phase portraits, contour plots, stability diagram and Hopf diagnostics.
+Outputs: time series, contour plots, stability diagram, estimated critical parameter values printed to the terminal, and numerical stability results saved in `stability_results.npz`.
 
 ### Task 4 — Phase Space & Lyapunov Diagnostics
 
 ```bash
-python main.py -task4
+python main.py --task4
 ```
 
-Investigates different dynamical regimes through phase-space trajectories, sensitivity to initial conditions and residual oscillation amplitudes.
+Shows different dynamical regimes through phase-space trajectories and sensitivity to initial conditions.
 
 The learning rate is fixed at $\eta=0.1$ and the integration time step at $h=0.01$.
 
 | Experiment | Sensor delay $\tau$ | Steps |
 | --- | --- | ---: |
-| Phase portraits | 0.01, 0.20715, 0.21 | 3,000 |
-| Finite-time Lyapunov estimates | 0.01, 0.1, 0.207, 0.2075, 0.208, 0.21 | 3,000 |
-| Limit-cycle amplitude test | 0.2071–0.2072 (11 samples) | 10,000 |
+| Phase portraits | 0.1, 0.207, 0.2075 | 3,000 |
+| Finite-time Lyapunov estimates | 0.01, 0.1, 0.2, 0.20495313, 0.20496094, 0.207, 0.2075, 0.208, 0.21 | 3,000 |
 
-The Lyapunov diagnostic compares two trajectories whose initial angular displacements differ by $10^{-4}$. The limit-cycle test compares maximum absolute displacements over two successive late-time windows (60–80% and 80–100% of the simulation).
-
-Outputs: physical phase portraits, controller weight trajectories, finite-time Lyapunov curves and amplitude diagnostics printed to the terminal.
+Outputs: physical phase portraits, controller weight trajectories and finite-time Lyapunov curves.
 
 ## Reproducibility
 
