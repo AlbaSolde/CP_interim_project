@@ -128,4 +128,4 @@ All tasks use the same initial conditions:
 - Initial weights independently sampled from the uniform interval $[-0.099,0.099]$.
 - Random seed: `7`.
 
-Physical constants are defined in `f.py`. Experiment-specific parameters, including sensor delays, learning rates and integration steps, are defined in the `run()` function of each task file. Modify these values to explore additional configurations.
+Physical constants are defined in `f.py`. Experiment-specific parameters, including sensor delays, learning rates and integration steps, are defined in the `run()` function of each task file.
