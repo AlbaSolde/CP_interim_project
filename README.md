@@ -16,7 +16,6 @@ This project investigates the stability of a coupled AI-physical dynamical syste
 - NumPy
 - Matplotlib
 
-No external numerical integration library is required.
 
 ## Installation
 
