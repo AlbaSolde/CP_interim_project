@@ -6,4 +6,4 @@ stability_results.npz
 stability_diagram.pdf
 
 __pycache__/
-
+*.pyc
